@@ -1,9 +1,7 @@
 const express = require("express");
 const router = express.Router();
+const controller = require("../../controllers/admin/kiosks.controller");
 
-// TODO: GET /kiosks
-router.get("/", (req, res) => {
-  res.json({ success: true, message: "ADMIN_KIOSKS_TODO" });
-});
+router.get("/", controller.getKiosks);
 
 module.exports = router;
