@@ -3,7 +3,7 @@ const cors = require("cors");
 const routes = require("./routes");
 const errorHandler = require("./middleware/errorHandler");
 const logger = require("./middleware/logger");
-
+const path = require('path');
 const app = express();
 
 
@@ -18,7 +18,7 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(logger);
-app.use("/uploads", express.static("uploads"));
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 app.use("/api", routes);
 

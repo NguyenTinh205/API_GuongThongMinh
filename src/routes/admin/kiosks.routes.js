@@ -1,7 +1,11 @@
 const express = require("express");
 const router = express.Router();
-const controller = require("../../controllers/admin/kiosks.controller");
+const kiosksController = require("../../controllers/admin/kiosks.controller");
 
-router.get("/", controller.getKiosks);
+router.get("/", kiosksController.getKiosks);
+router.put("/:id", kiosksController.updateKiosk);
 
-module.exports = router;
+// --- ĐIỀU 1: Endpoint cho Kiosk "điểm danh" ---
+router.patch("/:id/heartbeat", kiosksController.heartbeat);
+
+module.exports = router;    

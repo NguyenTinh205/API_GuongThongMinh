@@ -1,7 +1,8 @@
 const express = require("express");
 const router = express.Router();
 const dashboardController = require("../../controllers/admin/dashboard.controller");
+const auth = require("../../middleware/auth.middleware"); 
 
-router.get("/", dashboardController.getDashboard);
+router.get("/", auth, dashboardController.getDashboard); 
 
 module.exports = router;

@@ -1,14 +1,13 @@
 const db = require("../../config/database");
-
 const PAGE_SIZE = 6;
 
-const getStaffs = async({page,search,role})=>{
+const getStaffs = async({shopId,page,search,role})=>{
 
   const offset = (Number(page) - 1) * PAGE_SIZE;
 
-  let where = `WHERE 1=1`;
-  let params = [];
-  let index = 1;
+  let where = `WHERE shop_id = $1`;
+  let params = [shopId];
+  let index = 2;
 
   if(search){
 
@@ -54,40 +53,13 @@ const getStaffs = async({page,search,role})=>{
 
 };
 
-const createStaff = async(data)=>{
-
+const createStaff = async (data) => {
   const result = await db.query(
-    `
-    INSERT INTO shop_staffs
-    (
-      id,
-      shop_id,
-      username,
-      password_hash,
-      role,
-      email,
-      phone,
-      is_active,
-      created_at
-    )
-    VALUES
-    (
-      gen_random_uuid(),
-      $1,$2,'123456',$3,$4,$5,true,NOW()
-    )
-    RETURNING *
-    `,
-    [
-      data.shop_id,
-      data.username,
-      data.role,
-      data.email,
-      data.phone
-    ]
+    `INSERT INTO shop_staffs (id, shop_id, username, password_hash, role, email, phone, is_active, created_at)
+     VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, true, NOW()) RETURNING *`,
+    [data.shop_id, data.username, data.passwordHash, data.role, data.email, data.phone]
   );
-
   return result.rows[0];
-
 };
 
 const updateStaff = async(id,data)=>{
@@ -140,22 +112,15 @@ const lockStaff = async(id)=>{
   return result.rows[0];
 
 };
-
-const resetPassword = async(id)=>{
-
+  const resetPassword = async(id,hashedPw)=>{
   const result = await db.query(
-    `
-    UPDATE shop_staffs
-    SET password_hash='123456'
-    WHERE id=$1
-    RETURNING *
-    `,
-    [id]
+    `UPDATE shop_staffs SET password_hash = $1, updated_at = NOW() WHERE id = $2 RETURNING *`, 
+    [hashedPw,id]
   );
-
   return result.rows[0];
-
 };
+
+
 
 module.exports={
   getStaffs,

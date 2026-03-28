@@ -1,14 +1,15 @@
 const staffRepo = require("../../repositories/admin/staffs.repo");
-
+const bcrypt = require("bcryptjs");
 const getStaffs = async (req,res)=>{
 
   try{
-
+    const shop_id = req.user?.shop_id || '2afdfe66-bf8e-44d3-a49b-e57962236df6';
     const page = req.query.page || 1;
     const search = req.query.search || "";
     const role = req.query.role || "";
 
     const data = await staffRepo.getStaffs({
+      shopId:shop_id,
       page,
       search,
       role
@@ -21,10 +22,8 @@ const getStaffs = async (req,res)=>{
 
   }catch(err){
 
-    res.status(500).json({
-      success:false,
-      message:err.message
-    });
+    console.error("LỖI STAFF CONTROLLER:", err.message);
+    res.status(500).json({ success: false, message: err.message });
 
   }
 
@@ -33,8 +32,22 @@ const getStaffs = async (req,res)=>{
 const createStaff = async(req,res)=>{
 
   try{
+    
+    const { shop_id } = req.user; // Lấy shop_id từ admin đang tạo
+    const { username, password, role, email, phone } = req.body;
 
-    const staff = await staffRepo.createStaff(req.body);
+    // Mã hóa mật khẩu thay vì để 123456
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(password || '123456', salt);
+    
+    const staff = await staffRepo.createStaff({
+      shop_id,
+      username,
+      passwordHash, // Gửi pass đã mã hóa
+      role,
+      email,
+      phone
+    });
 
     res.json({
       success:true,
@@ -114,18 +127,19 @@ const lockStaff = async(req,res)=>{
 const resetPassword = async(req,res)=>{
 
   try{
+    const salt = await bcrypt.genSalt(10);
+    const defaultHashedPw = await bcrypt.hash('123456', salt);
 
     const staff = await staffRepo.resetPassword(req.params.id);
 
     res.json({
-      success:true,
-      item:staff
+      success: true,
+      message: "Mật khẩu đã được đặt lại thành 123456",
+      item: staff
     });
 
   }catch(err){
-
-    res.status(500).json({success:false});
-
+    res.status(500).json({ success: false, message: "Không thể đặt lại mật khẩu" });
   }
 
 };

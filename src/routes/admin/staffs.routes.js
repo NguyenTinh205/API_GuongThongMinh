@@ -1,9 +1,9 @@
 const express = require("express");
 const controller = require("../../controllers/admin/staffs.controller");
-
+const auth = require("../../middleware/auth.middleware");
 const router = express.Router();
-
-router.get("/", controller.getStaffs);
+//router.use(auth);
+router.get("/",controller.getStaffs);
 
 router.post("/", controller.createStaff);
 

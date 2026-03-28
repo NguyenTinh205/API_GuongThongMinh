@@ -1,53 +1,36 @@
 const pool = require("../../config/database");
 
-const getDashboardSummary = async () => {
-  const totalProductsQuery = `
-    SELECT COUNT(*)::int AS total_products
-    FROM products
-    WHERE deleted_at IS NULL
-  `;
-
+const getDashboardSummary = async (shopId) => {
+  // Thêm điều kiện WHERE shop_id = $1
+  const totalProductsQuery = `SELECT COUNT(*)::int AS total FROM products WHERE shop_id = $1 AND deleted_at IS NULL`;
+  
   const needVariantsQuery = `
-    SELECT COUNT(*)::int AS need_variants
-    FROM products p
+    SELECT COUNT(p.id)::int AS total FROM products p
     LEFT JOIN product_variants pv ON pv.product_id = p.id
-    WHERE pv.id IS NULL
-      AND p.deleted_at IS NULL
-  `;
+    WHERE p.shop_id = $1 AND pv.id IS NULL AND p.deleted_at IS NULL`;
 
   const kiosksQuery = `
-    SELECT
-      COUNT(*) FILTER (WHERE status = 'active')::int AS kiosks_online,
-      COUNT(*)::int AS total_kiosks
-    FROM kiosks
-  `;
+    SELECT 
+      COUNT(*)::int as total,
+      COUNT(*) FILTER (WHERE status = 'active' AND last_active > NOW() - INTERVAL '5 minutes')::int as online
+    FROM kiosks WHERE shop_id = $1`;
 
-  const usersQuery = `
-    SELECT COUNT(*)::int AS total_users
-    FROM users
-  `;
+  const usersQuery = `SELECT COUNT(*)::int AS total FROM shop_users WHERE shop_id = $1`;
 
-  const [
-    totalProductsResult,
-    needVariantsResult,
-    kiosksResult,
-    usersResult
-  ] = await Promise.all([
-    pool.query(totalProductsQuery),
-    pool.query(needVariantsQuery),
-    pool.query(kiosksQuery),
-    pool.query(usersQuery)
+  const [products, variants, kiosks, users] = await Promise.all([
+    pool.query(totalProductsQuery, [shopId]),
+    pool.query(needVariantsQuery, [shopId]),
+    pool.query(kiosksQuery, [shopId]),
+    pool.query(usersQuery, [shopId])
   ]);
 
   return {
-    total_products: totalProductsResult.rows[0].total_products,
-    need_variants: needVariantsResult.rows[0].need_variants,
-    kiosks_online: kiosksResult.rows[0].kiosks_online,
-    total_kiosks: kiosksResult.rows[0].total_kiosks,
-    total_users: usersResult.rows[0].total_users
+    total_products: products.rows[0].total,
+    need_variants: variants.rows[0].total,
+    kiosks_online: kiosks.rows[0].online,
+    total_kiosks: kiosks.rows[0].total,
+    total_users: users.rows[0].total
   };
 };
 
-module.exports = {
-  getDashboardSummary
-};
+module.exports = { getDashboardSummary };
